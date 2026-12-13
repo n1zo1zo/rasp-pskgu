@@ -152,7 +152,7 @@ struct SettingsScreen: View {
 
             Button {
                 withAnimation(.snappy(duration: 0.25)) {
-                    store.removeGroup(code)
+                    _ = store.removeGroup(code)
                 }
             } label: {
                 Image(systemName: "minus.circle.fill")
