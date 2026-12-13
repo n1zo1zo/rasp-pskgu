@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Виджеты «Расписание»</title>
+<style>
+  :root {
+    --accent: #F06A32;
+    --accent-light: #FFA861;
+    --violet: #705CE8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 64px 56px 72px;
+    background: #0a0a10;
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(240,106,50,.10), transparent 70%),
+      radial-gradient(800px 600px at 95% 30%, rgba(112,92,232,.10), transparent 70%);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+  .subtitle {
+    margin: 0 0 48px;
+    color: rgba(255,255,255,.42);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .subtitle b { color: rgba(255,255,255,.7); font-weight: 600; }
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 56px;
+  }
+  figure { margin: 0; }
+  figcaption {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: .3px;
+    color: rgba(255,255,255,.4);
+  }
+
+  /* ---- общий вид виджета ---- */
+  .widget {
+    position: relative;
+    overflow: hidden;
+    border-radius: 56px;
+    background: linear-gradient(135deg, #12121f 0%, #06060b 100%);
+    box-shadow:
+      0 30px 60px rgba(0,0,0,.55),
+      0 2px 0 rgba(255,255,255,.06) inset,
+      0 0 0 1px rgba(255,255,255,.06);
+    color: #fff;
+    isolation: isolate;
+  }
+  .widget::before,
+  .widget::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    z-index: -1;
+  }
+  .widget::before {
+    width: 380px; height: 380px;
+    background: var(--accent);
+    opacity: .55;
+    filter: blur(110px);
+    right: -110px; top: -170px;
+  }
+  .widget::after {
+    width: 340px; height: 340px;
+    background: var(--violet);
+    opacity: .42;
+    filter: blur(125px);
+    left: -140px; bottom: -170px;
+  }
+  .pad { position: relative; height: 100%; padding: 32px; display: flex; flex-direction: column; }
+
+  .lbl {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    color: var(--accent-light);
+  }
+  .subject {
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.2px;
+  }
+  .meta { color: rgba(255,255,255,.55); font-weight: 500; }
+  .muted { color: rgba(255,255,255,.35); }
+
+  /* ---- small ---- */
+  .small { width: 340px; height: 340px; }
+  .small .top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .small .date { font-size: 22px; font-weight: 600; color: rgba(255,255,255,.45); }
+  .small .status { font-size: 15px; font-weight: 800; letter-spacing: 1.8px; color: var(--accent-light); margin-bottom: 7px; }
+  .small .subject { font-size: 30px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .small .meta { font-size: 21px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .small .footer { font-size: 18px; font-weight: 500; color: rgba(255,255,255,.35); white-space: nowrap; }
+  .grow { flex: 1 1 auto; }
+
+  /* ---- medium ---- */
+  .medium { width: 728px; height: 340px; }
+  .medium .pad { flex-direction: row; gap: 28px; align-items: stretch; }
+  .medium .left { width: 132px; display: flex; flex-direction: column; }
+  .medium .weekday { font-size: 18px; font-weight: 800; letter-spacing: 2.2px; color: var(--accent-light); }
+  .medium .day { font-size: 68px; font-weight: 700; line-height: 1.02; margin-top: 5px; }
+  .medium .month { font-size: 21px; font-weight: 500; color: rgba(255,255,255,.45); margin-top: 2px; }
+  .medium .status { font-size: 19px; font-weight: 600; color: rgba(255,255,255,.55); line-height: 1.3; }
+  .divider { width: 2px; background: rgba(255,255,255,.1); border-radius: 2px; flex: 0 0 2px; }
+  .medium .list { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+  .row {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 7px 14px;
+    border-radius: 14px;
+  }
+  .row.now { background: rgba(240,106,50,.16); }
+  .row .time { width: 74px; flex: 0 0 74px; font-size: 21px; font-weight: 700; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+  .row.now .time { color: var(--accent-light); }
+  .row .title { font-size: 23px; font-weight: 500; color: rgba(255,255,255,.86); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.now .title { font-weight: 700; color: #fff; }
+  .row .room { margin-left: auto; font-size: 19px; font-weight: 500; color: rgba(255,255,255,.35); white-space: nowrap; }
+
+  /* ---- large ---- */
+  .large { width: 728px; height: 764px; }
+  .large .head { display: flex; align-items: flex-start; justify-content: space-between; }
+  .large .weekday { font-size: 18px; font-weight: 800; letter-spacing: 2.2px; color: var(--accent-light); }
+  .large .date { font-size: 40px; font-weight: 700; margin-top: 2px; }
+  .large .count { font-size: 21px; font-weight: 500; color: rgba(255,255,255,.4); padding-top: 8px; }
+  .large .list { margin-top: 26px; display: flex; flex-direction: column; gap: 13px; }
+  .large .row { padding: 12px 16px; border-radius: 16px; }
+  .large .row .time { font-size: 22px; width: 84px; flex-basis: 84px; }
+  .large .row .title { font-size: 24px; }
+  .large .row .room { font-size: 20px; }
+  .large .foot { margin-top: auto; font-size: 18px; color: rgba(255,255,255,.35); }
+
+  /* ---- lock screen ---- */
+  .lockstage {
+    margin-top: 64px;
+    padding: 40px;
+    border-radius: 56px;
+    background:
+      radial-gradient(500px 240px at 30% 0%, rgba(240,106,50,.5), transparent 70%),
+      radial-gradient(420px 300px at 90% 100%, rgba(112,92,232,.55), transparent 70%),
+      linear-gradient(160deg, #1b1b2b, #08080d);
+    width: 728px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.07) inset;
+  }
+  .lockscreen-time { text-align: center; font-size: 92px; font-weight: 300; letter-spacing: -2px; color: rgba(255,255,255,.92); margin-bottom: 28px; }
+  .lockscreen-date { text-align: center; font-size: 19px; font-weight: 600; color: rgba(255,255,255,.55); margin-top: -22px; margin-bottom: 36px; letter-spacing: .4px; }
+  .accessory {
+    width: 620px; height: 150px;
+    margin: 0 auto;
+    border-radius: 34px;
+    background: rgba(255,255,255,.10);
+    backdrop-filter: blur(20px);
+    padding: 20px 28px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset;
+  }
+  .accessory .top { font-size: 17px; font-weight: 800; letter-spacing: 1.6px; color: #fff; }
+  .accessory .subject { font-size: 25px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .accessory .meta { font-size: 18px; color: rgba(255,255,255,.7); }
+  .hint { margin-top: 18px; text-align: center; font-size: 13px; color: rgba(255,255,255,.35); }
+</style>
+</head>
+<body>
+  <h1>Виджеты «Расписание»</h1>
+  <p class="subtitle">Макет 1:1 по вёрстке WidgetKit — <b>вторник, 20 октября</b>, 5 пар.<br>
+  Реальные данные группы 1-02С. Liquid Glass, тёмный фон, акцент #F06A32.</p>
+
+  <div class="stage">
+    <figure>
+      <div class="widget small" id="small">
+        <div class="pad">
+          <div class="top">
+            <span class="lbl" style="font-size:16px">СЕГОДНЯ</span>
+            <span class="date">20</span>
+          </div>
+          <div class="grow"></div>
+          <div class="status">СЕЙЧАС</div>
+          <div class="subject">Русский язык</div>
+          <div class="meta">до 14:00 · Ф-2-30</div>
+          <div class="grow"></div>
+          <div class="footer">Осталось пар: 3</div>
+        </div>
+      </div>
+      <figcaption>Small · 170×170</figcaption>
+    </figure>
+
+    <figure>
+      <div class="widget medium" id="medium">
+        <div class="pad">
+          <div class="left">
+            <div class="weekday">ВТОРНИК</div>
+            <div class="day">20</div>
+            <div class="month">октября</div>
+            <div class="grow"></div>
+            <div class="status">Сейчас:<br>12:30–14:00</div>
+          </div>
+          <div class="divider"></div>
+          <div class="list">
+            <div class="row">
+              <span class="time">10:15</span>
+              <span class="title">Иностранный язык, Английский</span>
+              <span class="room">Ф-1-5</span>
+            </div>
+            <div class="row">
+              <span class="time">10:15</span>
+              <span class="title">Иностранный язык, Английский</span>
+              <span class="room">Ф-2-26</span>
+            </div>
+            <div class="row now">
+              <span class="time">12:30</span>
+              <span class="title">Русский язык</span>
+              <span class="room">Ф-2-30</span>
+            </div>
+            <div class="row">
+              <span class="time">14:15</span>
+              <span class="title">Физика</span>
+              <span class="room">Ф-1-33</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Medium · 364×170</figcaption>
+    </figure>
+
+    <figure>
+      <div class="widget large" id="large">
+        <div class="pad">
+          <div class="head">
+            <div>
+              <div class="weekday">ВТОРНИК</div>
+              <div class="date">20 октября</div>
+            </div>
+            <div class="count">5 пар</div>
+          </div>
+          <div class="list">
+            <div class="row">
+              <span class="time">10:15</span>
+              <span class="title">Иностранный язык, Английский</span>
+              <span class="room">Ф-1-5</span>
+            </div>
+            <div class="row">
+              <span class="time">10:15</span>
+              <span class="title">Иностранный язык, Английский</span>
+              <span class="room">Ф-2-26</span>
+            </div>
+            <div class="row now">
+              <span class="time">12:30</span>
+              <span class="title">Русский язык</span>
+              <span class="room">Ф-2-30</span>
+            </div>
+            <div class="row">
+              <span class="time">14:15</span>
+              <span class="title">Физика</span>
+              <span class="room">Ф-1-33</span>
+            </div>
+            <div class="row">
+              <span class="time">16:00</span>
+              <span class="title">Биология</span>
+              <span class="room">Ф-1-33</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Large · 364×382</figcaption>
+    </figure>
+  </div>
+
+  <div class="lockstage">
+    <div class="lockscreen-time">12:47</div>
+    <div class="lockscreen-date">вторник, 20 октября</div>
+    <div class="accessory">
+      <div class="top">СЕЙЧАС · до 14:00</div>
+      <div class="subject">Русский язык</div>
+      <div class="meta">Ф-2-30 · Зайцева Е.А.</div>
+    </div>
+    <div class="hint">Экран блокировки · accessoryRectangular</div>
+  </div>
+</body>
+</html>

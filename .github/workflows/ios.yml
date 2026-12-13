@@ -1,0 +1,53 @@
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "RaspPSKGU/**"
+      - ".github/workflows/ios.yml"
+
+jobs:
+  build:
+    # Нужен образ macOS с Xcode 26 (iOS 26 SDK).
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build (unsigned)
+        working-directory: RaspPSKGU
+        run: |
+          xcodebuild \
+            -project RaspPSKGU.xcodeproj \
+            -scheme RaspPSKGU \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        working-directory: RaspPSKGU
+        run: |
+          APP="build/Build/Products/Release-iphoneos/RaspPSKGU.app"
+          test -d "$APP"
+          rm -rf Payload RaspPSKGU-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry RaspPSKGU-unsigned.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaspPSKGU-ipa
+          path: RaspPSKGU/RaspPSKGU-unsigned.ipa
+          if-no-files-found: error
